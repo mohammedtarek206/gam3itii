@@ -1,7 +1,9 @@
 import axios from 'axios';
 
-// In the unified Vercel setup, backend is ALWAYS at '/api'
-const baseURL = '/api';
+const rawApiUrl = import.meta.env.VITE_API_URL?.replace(/\/$/, '');
+const baseURL = rawApiUrl
+  ? (rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`)
+  : '/api';
 
 const api = axios.create({ 
   baseURL,

@@ -34,34 +34,27 @@ app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));
 
 const connectDB = async () => {
-  try {
-    if (mongoose.connection.readyState === 1) return;
-    if (!process.env.MONGODB_URI) {
-      console.error('❌ MONGODB_URI is missing');
-      return;
-    }
-    await mongoose.connect(process.env.MONGODB_URI);
-    console.log('✅ MongoDB Connected');
+  if (mongoose.connection.readyState === 1) return;
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI is missing');
+  }
+  await mongoose.connect(process.env.MONGODB_URI);
+  console.log('✅ MongoDB Connected');
 
-    // Seed Super Admin if none exists
-    const User = require('./models/User');
-    const adminEmail = 'super@benaa.com';
-    let adminUser = await User.findOne({ email: adminEmail });
-    if (!adminUser) {
-      await User.create({ name: 'Super Admin', email: adminEmail, password: 'super123456', role: 'superadmin', isActive: true });
-      console.log(`✅ Super Admin created -> Email: ${adminEmail} | Password: super123456`);
-    } else {
-      adminUser.role = 'superadmin';
-      adminUser.password = 'super123456';
-      await adminUser.save();
-      console.log(`✅ Super Admin ready/reset -> Email: ${adminEmail} | Password: super123456`);
-    }
-
-  } catch (err) {
-    console.error('❌ MongoDB Connection Error:', err.message);
+  // Seed Super Admin if none exists
+  const User = require('./models/User');
+  const adminEmail = 'super@benaa.com';
+  let adminUser = await User.findOne({ email: adminEmail });
+  if (!adminUser) {
+    await User.create({ name: 'Super Admin', email: adminEmail, password: 'super123456', role: 'superadmin', isActive: true });
+    console.log(`✅ Super Admin created -> Email: ${adminEmail} | Password: super123456`);
+  } else {
+    adminUser.role = 'superadmin';
+    adminUser.password = 'super123456';
+    await adminUser.save();
+    console.log(`✅ Super Admin ready/reset -> Email: ${adminEmail} | Password: super123456`);
   }
 };
-connectDB();
 
 app.get('/api/health', async (req, res) => {
   let connectionError = null;
@@ -131,6 +124,15 @@ app.get('/api/seed-db', async (req, res) => {
 });
 
 const apiRouter = express.Router();
+apiRouter.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.error('❌ MongoDB Connection Error:', err.message);
+    res.status(500).json({ success: false, message: 'فشل الاتصال بقاعدة البيانات', error: err.message });
+  }
+});
 apiRouter.use('/auth', require('./routes/auth'));
 apiRouter.use('/cases', require('./routes/cases'));
 apiRouter.use('/campaigns', require('./routes/campaigns'));
