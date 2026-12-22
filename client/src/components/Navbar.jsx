@@ -48,6 +48,8 @@ export default function Navbar() {
     const newLang = i18n.language === 'ar' ? 'en' : 'ar';
     i18n.changeLanguage(newLang);
     document.body.classList.toggle('ltr', newLang === 'en');
+    document.documentElement.dir = newLang === 'en' ? 'ltr' : 'rtl';
+    document.documentElement.lang = newLang;
   };
 
   const handleLogout = () => {
@@ -56,14 +58,30 @@ export default function Navbar() {
     setUserMenuOpen(false);
   };
 
+  const handleAboutClick = (e) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    if (window.location.pathname === '/') {
+      document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      navigate('/');
+      setTimeout(() => {
+        document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+    }
+  };
+
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const isAdmin = user && ['admin', 'superadmin', 'content_manager', 'hr_manager', 'volunteer_manager', 'editor'].includes(user.role);
 
   const links = [
-    { to: '/', label: 'الرئيسية' },
-    { to: '/projects', label: 'مشروعات الجمعية' },
-    { to: '/activities', label: 'الأنشطة والفعاليات' },
-    { to: '/jobs', label: 'الوظائف' },
-    { to: '/contact', label: 'تواصل معنا' },
+    { to: '/', label: t('nav.home') },
+    { to: '/#about', label: t('nav.about'), isAnchor: true },
+    { to: '/projects', label: t('nav.projects') },
+    { to: '/news', label: t('nav.news') },
+    { to: '/volunteer', label: t('nav.volunteer') },
+    { to: '/careers', label: t('nav.jobs') },
+    { to: '/contact', label: t('nav.contact') },
   ];
 
   return (
@@ -76,9 +94,15 @@ export default function Navbar() {
 
           <div className="navbar-links">
             {links.map((l) => (
-              <NavLink key={l.to} to={l.to} className={({ isActive }) => isActive ? 'active' : ''} end={l.to === '/'}>
-                {l.label}
-              </NavLink>
+              l.isAnchor ? (
+                <a key={l.to} href={l.to} onClick={handleAboutClick}>
+                  {l.label}
+                </a>
+              ) : (
+                <NavLink key={l.to} to={l.to} className={({ isActive }) => isActive ? 'active' : ''} end={l.to === '/'}>
+                  {l.label}
+                </NavLink>
+              )
             ))}
           </div>
 
@@ -132,15 +156,15 @@ export default function Navbar() {
                 {userMenuOpen && (
                   <div style={{ position: 'absolute', top: 'calc(100% + 0.5rem)', insetInlineEnd: 0, background: '#fff', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-lg)', border: '1px solid var(--border)', minWidth: 180, zIndex: 200, overflow: 'hidden' }}>
                     <Link to="/dashboard" onClick={() => setUserMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.8rem 1rem', fontSize: '0.9rem', color: 'var(--text-body)', borderBottom: '1px solid var(--border)' }}>
-                      <FaTachometerAlt /> لوحتي الشخصية
+                      <FaTachometerAlt /> {t('nav.dashboard')}
                     </Link>
-                    {user.role === 'admin' && (
+                    {isAdmin && (
                       <Link to="/admin" onClick={() => setUserMenuOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.8rem 1rem', fontSize: '0.9rem', color: 'var(--text-body)', borderBottom: '1px solid var(--border)' }}>
-                        <FaCog /> لوحة التحكم
+                        <FaCog /> {t('nav.admin')}
                       </Link>
                     )}
                     <button onClick={handleLogout} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.8rem 1rem', fontSize: '0.9rem', color: 'var(--danger)', background: 'none', width: '100%', textAlign: 'inherit' }}>
-                      <FaSignOutAlt /> تسجيل الخروج
+                      <FaSignOutAlt /> {t('nav.logout')}
                     </button>
                   </div>
                 )}
@@ -161,9 +185,15 @@ export default function Navbar() {
 
       <div className={`mobile-menu${menuOpen ? ' open' : ''}`}>
         {links.map((l) => (
-          <NavLink key={l.to} to={l.to} onClick={() => setMenuOpen(false)} style={{ display: 'block', padding: '0.75rem 1rem', borderRadius: 'var(--radius)', color: 'var(--text-body)', fontWeight: 500 }}>
-            {l.label}
-          </NavLink>
+          l.isAnchor ? (
+            <a key={l.to} href={l.to} onClick={handleAboutClick} style={{ display: 'block', padding: '0.75rem 1rem', borderRadius: 'var(--radius)', color: 'var(--text-body)', fontWeight: 500 }}>
+              {l.label}
+            </a>
+          ) : (
+            <NavLink key={l.to} to={l.to} onClick={() => setMenuOpen(false)} style={{ display: 'block', padding: '0.75rem 1rem', borderRadius: 'var(--radius)', color: 'var(--text-body)', fontWeight: 500 }}>
+              {l.label}
+            </NavLink>
+          )
         ))}
         <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
           {!user ? (
@@ -172,7 +202,13 @@ export default function Navbar() {
               <Link to="/register" className="btn btn-primary btn-sm" onClick={() => setMenuOpen(false)} style={{ flex: 1, justifyContent: 'center' }}>{t('nav.register')}</Link>
             </>
           ) : (
-            <button className="btn btn-danger btn-sm" onClick={handleLogout} style={{ flex: 1 }}>تسجيل الخروج</button>
+            <>
+              <Link to="/dashboard" className="btn btn-outline btn-sm" onClick={() => setMenuOpen(false)} style={{ flex: 1, justifyContent: 'center' }}>{t('nav.dashboard')}</Link>
+              {isAdmin && (
+                <Link to="/admin" className="btn btn-primary btn-sm" onClick={() => setMenuOpen(false)} style={{ flex: 1, justifyContent: 'center' }}>{t('nav.admin')}</Link>
+              )}
+              <button className="btn btn-danger btn-sm" onClick={handleLogout} style={{ flex: 1 }}>{t('nav.logout')}</button>
+            </>
           )}
         </div>
       </div>

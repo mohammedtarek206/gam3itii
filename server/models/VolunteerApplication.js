@@ -1,7 +1,8 @@
 const mongoose = require('mongoose');
 
 const volunteerApplicationSchema = new mongoose.Schema({
-  project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true },
+  project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: false },
+  opportunityTitle: { type: String, default: '' },
   fullName: { type: String, required: true },
   nationalId: { type: String }, // Optional
   email: { type: String, required: true },

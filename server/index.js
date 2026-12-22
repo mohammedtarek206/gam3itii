@@ -148,6 +148,7 @@ apiRouter.use('/volunteers', require('./routes/volunteers'));
 apiRouter.use('/assessments', require('./routes/assessments'));
 apiRouter.use('/media', require('./routes/media'));
 apiRouter.use('/activity-logs', require('./routes/activityLogs'));
+apiRouter.use('/news', require('./routes/news'));
 
 app.use('/api', apiRouter);
 app.use(apiRouter); // Fallback

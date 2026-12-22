@@ -115,15 +115,15 @@ export default function DashboardPage() {
               applications.length === 0 ? (
                 <div className="empty-state">
                   <div className="empty-icon">💼</div>
-                  <h3>لم تتقدم على أي وظيفة بعد</h3>
-                  <Link to="/jobs" className="btn btn-primary btn-sm" style={{ marginTop: '1rem' }}>استعرض الوظائف</Link>
+                  <h3>لم تتقدم على أي فرصة عمل بعد</h3>
+                  <Link to="/careers" className="btn btn-primary btn-sm" style={{ marginTop: '1rem' }}>استعرض فرص اعمل معنا</Link>
                 </div>
               ) : (
                 <div className="table-wrap">
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th>الوظيفة</th>
+                        <th>الفرصة</th>
                         <th>الموقع</th>
                         <th>النوع</th>
                         <th>الحالة</th>

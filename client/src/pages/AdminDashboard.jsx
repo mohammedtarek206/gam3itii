@@ -7,24 +7,27 @@ import {
   FaTachometerAlt, FaUsers, FaHandHoldingHeart, FaBullhorn,
   FaBriefcase, FaFileAlt, FaMoneyBillWave, FaSignOutAlt,
   FaPlus, FaEdit, FaTrash, FaCheckCircle, FaTimesCircle, FaDownload, FaEye,
-  FaRunning, FaCalendarAlt, FaProjectDiagram
+  FaRunning, FaCalendarAlt, FaProjectDiagram, FaNewspaper, FaEnvelope
 } from 'react-icons/fa';
 
 import ProjectsManager from '../components/admin/ProjectsManager';
 import UsersManager from '../components/admin/UsersManager';
 import VolunteersManager from '../components/admin/VolunteersManager';
+import NewsManager from '../components/admin/NewsManager';
 
-const NAV_ITEMS = [
-  { key: 'stats', label: 'الإحصائيات', icon: <FaTachometerAlt /> },
-  { key: 'projects', label: 'المشروعات', icon: <FaProjectDiagram /> },
-  { key: 'cases', label: 'الحالات', icon: <FaHandHoldingHeart /> },
-  { key: 'campaigns', label: 'الحملات', icon: <FaBullhorn /> },
-  { key: 'activities', label: 'الأنشطة', icon: <FaRunning /> },
-  { key: 'jobs', label: 'الوظائف', icon: <FaBriefcase /> },
-  { key: 'applications', label: 'المتقدمون', icon: <FaFileAlt /> },
-  { key: 'donations', label: 'التبرعات', icon: <FaMoneyBillWave /> },
-  { key: 'volunteers', label: 'المتطوعون', icon: <FaUsers /> },
-  { key: 'users', label: 'المستخدمون', icon: <FaUsers /> },
+const ALL_NAV_ITEMS = [
+  { key: 'stats', label: 'الإحصائيات', icon: <FaTachometerAlt />, roles: ['superadmin', 'admin', 'content_manager', 'hr_manager', 'volunteer_manager', 'editor'] },
+  { key: 'news', label: 'إدارة الأخبار', icon: <FaNewspaper />, roles: ['superadmin', 'admin', 'content_manager', 'editor'] },
+  { key: 'projects', label: 'المشروعات', icon: <FaProjectDiagram />, roles: ['superadmin', 'admin', 'content_manager', 'editor', 'volunteer_manager'] },
+  { key: 'volunteers', label: 'طلبات التطوع', icon: <FaUsers />, roles: ['superadmin', 'admin', 'volunteer_manager'] },
+  { key: 'jobs', label: 'اعمل معنا (الوظائف)', icon: <FaBriefcase />, roles: ['superadmin', 'admin', 'hr_manager'] },
+  { key: 'applications', label: 'طلبات التوظيف', icon: <FaFileAlt />, roles: ['superadmin', 'admin', 'hr_manager'] },
+  { key: 'cases', label: 'الحالات', icon: <FaHandHoldingHeart />, roles: ['superadmin', 'admin', 'content_manager'] },
+  { key: 'campaigns', label: 'الحملات', icon: <FaBullhorn />, roles: ['superadmin', 'admin', 'content_manager'] },
+  { key: 'activities', label: 'الأنشطة', icon: <FaRunning />, roles: ['superadmin', 'admin', 'content_manager', 'editor'] },
+  { key: 'donations', label: 'التبرعات', icon: <FaMoneyBillWave />, roles: ['superadmin', 'admin'] },
+  { key: 'email_settings', label: 'إعدادات البريد الإلكتروني', icon: <FaEnvelope />, roles: ['superadmin', 'admin'] },
+  { key: 'users', label: 'المستخدمون', icon: <FaUsers />, roles: ['superadmin', 'admin'] },
 ];
 
 export default function AdminDashboard() {
@@ -46,7 +49,15 @@ export default function AdminDashboard() {
   const [activityRegs, setActivityRegs] = useState([]);
   const [editItem, setEditItem] = useState(null);
   const [caseForm, setCaseForm] = useState({ title: '', description: '', category: 'medical', targetAmount: '', location: '', urgent: false });
-  const [jobForm, setJobForm] = useState({ title: '', description: '', location: '', type: 'fulltime', requirements: '', tasks: '', salary: '' });
+  const [jobForm, setJobForm] = useState({
+    title: '', titleEn: '', description: '', descriptionEn: '',
+    location: '', locationEn: '', type: 'fulltime',
+    requirements: '', requirementsEn: '',
+    qualifications: '', qualificationsEn: '',
+    conditions: '', conditionsEn: '',
+    tasks: '', tasksEn: '',
+    salary: '', deadline: '', status: 'open'
+  });
   const [activityForm, setActivityForm] = useState({ title: '', description: '', category: 'volunteer', location: '', date: '', endDate: '', maxParticipants: '', status: 'upcoming' });
   const [activities, setActivities] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -54,8 +65,11 @@ export default function AdminDashboard() {
   const [projectSubmitting, setProjectSubmitting] = useState(false);
   const [projectForm, setProjectForm] = useState({ titleAr: '', titleEn: '', descAr: '', descEn: '', type: 'current', status: 'active', isHidden: false, order: 0, mainImage: '', images: '', pdfLinks: '', videoLink: '' });
 
+  const allowedRoles = ['admin', 'superadmin', 'content_manager', 'hr_manager', 'volunteer_manager', 'editor'];
+  const NAV_ITEMS = ALL_NAV_ITEMS.filter((item) => user && item.roles.includes(user.role));
+
   useEffect(() => {
-    if (!user || (user.role !== 'admin' && user.role !== 'superadmin')) { navigate('/'); return; }
+    if (!user || !allowedRoles.includes(user.role)) { navigate('/'); return; }
     fetchData(tab);
   }, [user, tab]);
 
@@ -66,7 +80,7 @@ export default function AdminDashboard() {
       else if (currentTab === 'projects') { const { data } = await api.get('/projects?includeHidden=true'); setProjects(data.data || []); }
       else if (currentTab === 'cases') { const { data } = await api.get('/cases'); setCases(data.data || []); }
       else if (currentTab === 'campaigns') { const { data } = await api.get('/campaigns'); setCampaigns(data.data || []); }
-      else if (currentTab === 'jobs') { const { data } = await api.get('/jobs'); setJobs(data.data || []); }
+      else if (currentTab === 'jobs') { const { data } = await api.get('/jobs?all=true'); setJobs(data.data || []); }
       else if (currentTab === 'applications') { const { data } = await api.get('/applications'); setApplications(data.data || []); }
       else if (currentTab === 'donations') { const { data } = await api.get('/donations'); setDonations(data.data || []); }
       else if (currentTab === 'users') { const { data } = await api.get('/admin/users'); setUsers(data.data || []); }
@@ -153,24 +167,42 @@ export default function AdminDashboard() {
   };
 
   // Job actions
+  const BLANK_JOB = {
+    title: '', titleEn: '', description: '', descriptionEn: '',
+    location: '', locationEn: '', type: 'fulltime',
+    requirements: '', requirementsEn: '',
+    qualifications: '', qualificationsEn: '',
+    conditions: '', conditionsEn: '',
+    tasks: '', tasksEn: '',
+    salary: '', deadline: '', status: 'open'
+  };
+
   const handleAddJob = async (e) => {
     e.preventDefault();
     try {
+      const splitLines = (val) => String(val || '').split('\n').map((s) => s.trim()).filter(Boolean);
       const jobData = {
         ...jobForm,
-        requirements: jobForm.requirements.split('\n').filter(Boolean),
-        tasks: jobForm.tasks.split('\n').filter(Boolean),
+        requirements: splitLines(jobForm.requirements),
+        requirementsEn: splitLines(jobForm.requirementsEn),
+        qualifications: splitLines(jobForm.qualifications),
+        qualificationsEn: splitLines(jobForm.qualificationsEn),
+        conditions: splitLines(jobForm.conditions),
+        conditionsEn: splitLines(jobForm.conditionsEn),
+        tasks: splitLines(jobForm.tasks),
+        tasksEn: splitLines(jobForm.tasksEn),
+        deadline: jobForm.deadline || undefined,
       };
-      if (editItem) { await api.put(`/jobs/${editItem._id}`, jobData); toast.success('تم التعديل'); }
-      else { await api.post('/jobs', jobData); toast.success('تم إضافة الوظيفة'); }
+      if (editItem) { await api.put(`/jobs/${editItem._id}`, jobData); toast.success('تم التعديل بنجاح'); }
+      else { await api.post('/jobs', jobData); toast.success('تم إضافة الفرصة بنجاح'); }
       setShowJobForm(false); setEditItem(null);
-      setJobForm({ title: '', description: '', location: '', type: 'fulltime', requirements: '', tasks: '', salary: '' });
+      setJobForm(BLANK_JOB);
       fetchData('jobs');
-    } catch (err) { toast.error(err.message || 'حدث خطأ'); }
+    } catch (err) { toast.error(err.response?.data?.message || err.message || 'حدث خطأ'); }
   };
 
   const handleDeleteJob = async (id) => {
-    if (!window.confirm('هل أنت متأكد من حذف الوظيفة؟')) return;
+    if (!window.confirm('هل أنت متأكد من حذف هذه الفرصة؟')) return;
     try { await api.delete(`/jobs/${id}`); toast.success('تم الحذف'); fetchData('jobs'); }
     catch (err) { toast.error(err.message); }
   };
@@ -261,7 +293,9 @@ export default function AdminDashboard() {
                       { label: 'الحالات المكتملة', value: stats.completedCases, icon: '✅', bg: '#ecfdf5', color: '#059669' },
                       { label: 'الحملات', value: stats.campaigns, icon: '🌟', bg: '#f5f3ff', color: '#7c3aed' },
                       { label: 'عدد التبرعات', value: stats.donationCount, icon: '❤️', bg: '#fdf2f8', color: '#db2777' },
-                      { label: 'الوظائف', value: stats.jobs, icon: '💼', bg: '#fff7ed', color: '#ea580c' },
+                      { label: 'الأخبار', value: stats.news || 0, icon: '📰', bg: '#ecfeff', color: '#0891b2' },
+                      { label: 'طلبات التطوع', value: stats.volunteers || 0, icon: '🤝', bg: '#f0fdf4', color: '#16a34a' },
+                      { label: 'اعمل معنا', value: stats.jobs, icon: '💼', bg: '#fff7ed', color: '#ea580c' },
                       { label: 'طلبات التوظيف', value: stats.applications, icon: '📋', bg: '#fef2f2', color: '#dc2626' },
                     ].map((s, i) => (
                       <div key={i} className="stat-card-admin">
@@ -276,6 +310,11 @@ export default function AdminDashboard() {
                 </>
               )}
             </div>
+          )}
+
+          {/* ===== NEWS ===== */}
+          {tab === 'news' && (
+            <NewsManager />
           )}
 
           {/* ===== PROJECTS ===== */}
@@ -425,23 +464,26 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {/* ===== JOBS ===== */}
+          {/* ===== JOBS (WORK WITH US) ===== */}
           {tab === 'jobs' && (
             <div className="fade-in">
               <div className="admin-header">
-                <h1>💼 إدارة الوظائف</h1>
-                <button className="btn btn-primary btn-sm" onClick={() => { setShowJobForm(!showJobForm); setEditItem(null); setJobForm({ title: '', description: '', location: '', type: 'fulltime', requirements: '', tasks: '', salary: '' }); }}>
-                  <FaPlus /> إضافة وظيفة
+                <h1>💼 إدارة اعمل معنا (الوظائف)</h1>
+                <button className="btn btn-primary btn-sm" onClick={() => { setShowJobForm(!showJobForm); setEditItem(null); setJobForm(BLANK_JOB); }}>
+                  <FaPlus /> إضافة فرصة جديدة
                 </button>
               </div>
 
               {showJobForm && (
                 <div style={{ background: '#fff', borderRadius: 'var(--radius-lg)', padding: '1.75rem', marginBottom: '1.5rem', border: '1px solid var(--border)' }}>
-                  <h3 style={{ marginBottom: '1.25rem' }}>{editItem ? 'تعديل الوظيفة' : 'إضافة وظيفة جديدة'}</h3>
+                  <h3 style={{ marginBottom: '1.25rem' }}>{editItem ? 'تعديل الفرصة' : 'إضافة فرصة جديدة'}</h3>
                   <form onSubmit={handleAddJob}>
                     <div className="grid-2">
-                      <div className="form-group"><label className="form-label">المسمى الوظيفي *</label><input className="form-control" value={jobForm.title} onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })} required /></div>
-                      <div className="form-group"><label className="form-label">نوع الوظيفة</label>
+                      <div className="form-group"><label className="form-label">المسمى الوظيفي (عربي) *</label><input className="form-control" value={jobForm.title} onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })} required /></div>
+                      <div className="form-group"><label className="form-label">Job Title (English)</label><input className="form-control" value={jobForm.titleEn} onChange={(e) => setJobForm({ ...jobForm, titleEn: e.target.value })} /></div>
+                      <div className="form-group"><label className="form-label">الموقع (عربي) *</label><input className="form-control" value={jobForm.location} onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })} required /></div>
+                      <div className="form-group"><label className="form-label">Location (English)</label><input className="form-control" value={jobForm.locationEn} onChange={(e) => setJobForm({ ...jobForm, locationEn: e.target.value })} /></div>
+                      <div className="form-group"><label className="form-label">نوع الفرصة</label>
                         <select className="form-control" value={jobForm.type} onChange={(e) => setJobForm({ ...jobForm, type: e.target.value })}>
                           <option value="fulltime">دوام كامل</option>
                           <option value="parttime">دوام جزئي</option>
@@ -449,16 +491,31 @@ export default function AdminDashboard() {
                           <option value="remote">عن بُعد</option>
                         </select>
                       </div>
-                      <div className="form-group"><label className="form-label">الموقع *</label><input className="form-control" value={jobForm.location} onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })} required /></div>
+                      <div className="form-group"><label className="form-label">الحالة</label>
+                        <select className="form-control" value={jobForm.status} onChange={(e) => setJobForm({ ...jobForm, status: e.target.value })}>
+                          <option value="open">مفتوح</option>
+                          <option value="closed">مغلق</option>
+                        </select>
+                      </div>
                       <div className="form-group"><label className="form-label">الراتب</label><input className="form-control" value={jobForm.salary} onChange={(e) => setJobForm({ ...jobForm, salary: e.target.value })} placeholder="مثال: 3000 - 5000 جنيه" /></div>
+                      <div className="form-group"><label className="form-label">آخر موعد للتقديم</label><input className="form-control" type="date" value={jobForm.deadline} onChange={(e) => setJobForm({ ...jobForm, deadline: e.target.value })} /></div>
                     </div>
-                    <div className="form-group"><label className="form-label">الوصف *</label><textarea className="form-control" rows={3} value={jobForm.description} onChange={(e) => setJobForm({ ...jobForm, description: e.target.value })} required /></div>
                     <div className="grid-2">
-                      <div className="form-group"><label className="form-label">المتطلبات (كل متطلب في سطر)</label><textarea className="form-control" rows={4} value={jobForm.requirements} onChange={(e) => setJobForm({ ...jobForm, requirements: e.target.value })} placeholder="بكالوريوس محاسبة&#10;خبرة 2 سنة&#10;إجادة Excel" /></div>
-                      <div className="form-group"><label className="form-label">المهام (كل مهمة في سطر)</label><textarea className="form-control" rows={4} value={jobForm.tasks} onChange={(e) => setJobForm({ ...jobForm, tasks: e.target.value })} placeholder="إعداد التقارير&#10;متابعة الحسابات" /></div>
+                      <div className="form-group"><label className="form-label">الوصف (عربي) *</label><textarea className="form-control" rows={3} value={jobForm.description} onChange={(e) => setJobForm({ ...jobForm, description: e.target.value })} required /></div>
+                      <div className="form-group"><label className="form-label">Description (English)</label><textarea className="form-control" rows={3} value={jobForm.descriptionEn} onChange={(e) => setJobForm({ ...jobForm, descriptionEn: e.target.value })} /></div>
+                    </div>
+                    <div className="grid-2">
+                      <div className="form-group"><label className="form-label">شروط التقديم (عربي - سطر لكل شرط)</label><textarea className="form-control" rows={3} value={jobForm.conditions} onChange={(e) => setJobForm({ ...jobForm, conditions: e.target.value })} /></div>
+                      <div className="form-group"><label className="form-label">Application Conditions (English)</label><textarea className="form-control" rows={3} value={jobForm.conditionsEn} onChange={(e) => setJobForm({ ...jobForm, conditionsEn: e.target.value })} /></div>
+                      <div className="form-group"><label className="form-label">المؤهلات المطلوبة (عربي - سطر لكل مؤهل)</label><textarea className="form-control" rows={3} value={jobForm.qualifications} onChange={(e) => setJobForm({ ...jobForm, qualifications: e.target.value })} /></div>
+                      <div className="form-group"><label className="form-label">Required Qualifications (English)</label><textarea className="form-control" rows={3} value={jobForm.qualificationsEn} onChange={(e) => setJobForm({ ...jobForm, qualificationsEn: e.target.value })} /></div>
+                      <div className="form-group"><label className="form-label">المتطلبات (عربي - سطر لكل متطلب)</label><textarea className="form-control" rows={3} value={jobForm.requirements} onChange={(e) => setJobForm({ ...jobForm, requirements: e.target.value })} /></div>
+                      <div className="form-group"><label className="form-label">Requirements (English)</label><textarea className="form-control" rows={3} value={jobForm.requirementsEn} onChange={(e) => setJobForm({ ...jobForm, requirementsEn: e.target.value })} /></div>
+                      <div className="form-group"><label className="form-label">المهام والمسؤوليات (عربي)</label><textarea className="form-control" rows={3} value={jobForm.tasks} onChange={(e) => setJobForm({ ...jobForm, tasks: e.target.value })} /></div>
+                      <div className="form-group"><label className="form-label">Responsibilities (English)</label><textarea className="form-control" rows={3} value={jobForm.tasksEn} onChange={(e) => setJobForm({ ...jobForm, tasksEn: e.target.value })} /></div>
                     </div>
                     <div style={{ display: 'flex', gap: '0.75rem' }}>
-                      <button className="btn btn-primary" type="submit">{editItem ? 'حفظ التعديلات' : 'إضافة الوظيفة'}</button>
+                      <button className="btn btn-primary" type="submit">{editItem ? 'حفظ التعديلات' : 'إضافة الفرصة'}</button>
                       <button className="btn btn-ghost" type="button" onClick={() => setShowJobForm(false)}>إلغاء</button>
                     </div>
                   </form>
@@ -468,18 +525,45 @@ export default function AdminDashboard() {
               {loading ? <div className="spinner" /> : (
                 <div className="table-wrap">
                   <table className="data-table">
-                    <thead><tr><th>المسمى الوظيفي</th><th>النوع</th><th>الموقع</th><th>المتقدمون</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+                    <thead><tr><th>المسمى</th><th>النوع</th><th>الموقع</th><th>آخر موعد</th><th>المتقدمون</th><th>الحالة</th><th>إجراءات</th></tr></thead>
                     <tbody>
                       {jobs.map((j) => (
                         <tr key={j._id}>
-                          <td><strong>{j.title}</strong></td>
+                          <td>
+                            <strong>{j.title}</strong>
+                            {j.titleEn && <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{j.titleEn}</div>}
+                          </td>
                           <td><span className="badge badge-blue">{j.type}</span></td>
                           <td>{j.location}</td>
+                          <td style={{ fontSize: '0.83rem' }}>{j.deadline ? new Date(j.deadline).toLocaleDateString('ar-EG') : 'مفتوح'}</td>
                           <td><span style={{ color: 'var(--primary)', fontWeight: 600 }}>{j.applicantCount || 0}</span></td>
                           <td><span className={`badge ${j.status === 'open' ? 'badge-green' : 'badge-gray'}`}>{j.status === 'open' ? 'مفتوح' : 'مغلق'}</span></td>
                           <td>
                             <div style={{ display: 'flex', gap: '0.4rem' }}>
-                              <button className="btn btn-ghost btn-sm" onClick={() => { setEditItem(j); setJobForm({ title: j.title, description: j.description, location: j.location, type: j.type, requirements: (j.requirements || []).join('\n'), tasks: (j.tasks || []).join('\n'), salary: j.salary || '' }); setShowJobForm(true); }}><FaEdit /></button>
+                              <button className="btn btn-ghost btn-sm" onClick={() => {
+                                setEditItem(j);
+                                setJobForm({
+                                  title: j.title || '',
+                                  titleEn: j.titleEn || '',
+                                  description: j.description || '',
+                                  descriptionEn: j.descriptionEn || '',
+                                  location: j.location || '',
+                                  locationEn: j.locationEn || '',
+                                  type: j.type || 'fulltime',
+                                  requirements: (j.requirements || []).join('\n'),
+                                  requirementsEn: (j.requirementsEn || []).join('\n'),
+                                  qualifications: (j.qualifications || []).join('\n'),
+                                  qualificationsEn: (j.qualificationsEn || []).join('\n'),
+                                  conditions: (j.conditions || []).join('\n'),
+                                  conditionsEn: (j.conditionsEn || []).join('\n'),
+                                  tasks: (j.tasks || []).join('\n'),
+                                  tasksEn: (j.tasksEn || []).join('\n'),
+                                  salary: j.salary || '',
+                                  deadline: j.deadline ? new Date(j.deadline).toISOString().slice(0, 10) : '',
+                                  status: j.status || 'open',
+                                });
+                                setShowJobForm(true);
+                              }}><FaEdit /></button>
                               <button className="btn btn-danger btn-sm" onClick={() => handleDeleteJob(j._id)}><FaTrash /></button>
                             </div>
                           </td>
@@ -495,7 +579,7 @@ export default function AdminDashboard() {
           {/* ===== APPLICATIONS ===== */}
           {tab === 'applications' && (
             <div className="fade-in">
-              <div className="admin-header"><h1>📋 المتقدمون على الوظائف</h1></div>
+              <div className="admin-header"><h1>📋 طلبات التوظيف (اعمل معنا)</h1></div>
               {loading ? <div className="spinner" /> : (
                 <div className="table-wrap">
                   <table className="data-table">
@@ -579,6 +663,42 @@ export default function AdminDashboard() {
                   </table>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* ===== EMAIL SETTINGS ===== */}
+          {tab === 'email_settings' && (
+            <div className="fade-in">
+              <div className="admin-header"><h1>📧 إعدادات البريد الإلكتروني (نتيجة المراجعة)</h1></div>
+              <div style={{ background: '#fff', borderRadius: 'var(--radius-lg)', padding: '2rem', border: '1px solid var(--border)', marginBottom: '1.5rem' }}>
+                <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 'var(--radius)', padding: '1rem 1.25rem', marginBottom: '1.5rem', color: '#92400e', fontSize: '0.92rem' }}>
+                  <strong>ملاحظة أمنية:</strong> لا يتم عرض أي كلمات مرور أو مفاتيح API أو بيانات SMTP سرية هنا. كما لم يتم تعديل إعدادات الإرسال الحالية بانتظار موافقتك على تقرير المراجعة.
+                </div>
+                <h3 style={{ marginBottom: '1rem' }}>حالة خدمة الإرسال البريدي</h3>
+                <p style={{ color: 'var(--text-body)', marginBottom: '1.5rem', lineHeight: 1.7 }}>
+                  لا توجد حالياً خدمة إرسال بريد إلكتروني (مثل SMTP أو Nodemailer أو Resend) مفعّلة في الخادم أو متغيرات البيئة. يتم استقبال طلبات التطوع والتوظيف وحفظها مباشرة في قاعدة البيانات وعرضها في لوحة التحكم، كما يتم إرسال إشعارات داخلية (In-App Notifications) للمستخدمين.
+                </p>
+                <h3 style={{ marginBottom: '1rem' }}>العناوين الظاهرة للزوار حالياً</h3>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr><th>البريد الإلكتروني</th><th>المكان</th><th>الحالة</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>info@benaa-for-all.org</code></td>
+                        <td>صفحة تواصل معنا (ContactPage) والصفحة الرئيسية (HomePage)</td>
+                        <td><span className="badge badge-blue">ظاهر للزوار (mailto:)</span></td>
+                      </tr>
+                      <tr>
+                        <td><code>info@benaa.eg</code></td>
+                        <td>تذييل الموقع (Footer)</td>
+                        <td><span className="badge badge-orange">مختلف عن صفحة التواصل</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           )}
 

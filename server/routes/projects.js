@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Project = require('../models/Project');
-const { protect, admin } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 
 // Helper: Convert any Google Drive share link to direct view URL (using lh3.googleusercontent.com to bypass limits)
 function convertGDriveUrl(url) {
@@ -66,7 +66,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/projects - Admin only
-router.post('/', protect, admin, async (req, res) => {
+router.post('/', protect, authorize('superadmin', 'admin', 'content_manager', 'editor'), async (req, res) => {
   try {
     const {
       titleAr, titleEn, descAr, descEn,
@@ -115,7 +115,7 @@ router.post('/', protect, admin, async (req, res) => {
 });
 
 // PUT /api/projects/:id - Admin only
-router.put('/:id', protect, admin, async (req, res) => {
+router.put('/:id', protect, authorize('superadmin', 'admin', 'content_manager', 'editor'), async (req, res) => {
   try {
     const {
       titleAr, titleEn, descAr, descEn,
@@ -164,7 +164,7 @@ router.put('/:id', protect, admin, async (req, res) => {
 });
 
 // DELETE /api/projects/:id - Admin only
-router.delete('/:id', protect, admin, async (req, res) => {
+router.delete('/:id', protect, authorize('superadmin', 'admin', 'content_manager', 'editor'), async (req, res) => {
   try {
     const project = await Project.findByIdAndDelete(req.params.id);
     if (!project) return res.status(404).json({ success: false, message: 'المشروع غير موجود' });

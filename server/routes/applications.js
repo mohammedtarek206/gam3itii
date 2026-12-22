@@ -6,7 +6,7 @@ const fs = require('fs');
 const Application = require('../models/Application');
 const Job = require('../models/Job');
 const Notification = require('../models/Notification');
-const { protect, admin } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 
 const uploadDir = path.join(__dirname, '../uploads/cvs');
 try {
@@ -61,8 +61,8 @@ router.get('/my', protect, async (req, res) => {
   }
 });
 
-// GET /api/applications/job/:jobId (Admin)
-router.get('/job/:jobId', protect, admin, async (req, res) => {
+// GET /api/applications/job/:jobId (Admin / HR Manager)
+router.get('/job/:jobId', protect, authorize('superadmin', 'admin', 'hr_manager'), async (req, res) => {
   try {
     const apps = await Application.find({ job: req.params.jobId })
       .populate('user', 'name email')
@@ -73,8 +73,8 @@ router.get('/job/:jobId', protect, admin, async (req, res) => {
   }
 });
 
-// GET /api/applications (Admin - all)
-router.get('/', protect, admin, async (req, res) => {
+// GET /api/applications (Admin / HR Manager - all)
+router.get('/', protect, authorize('superadmin', 'admin', 'hr_manager'), async (req, res) => {
   try {
     const apps = await Application.find()
       .populate('job', 'title')
@@ -86,8 +86,8 @@ router.get('/', protect, admin, async (req, res) => {
   }
 });
 
-// PUT /api/applications/:id/status (Admin - accept/reject)
-router.put('/:id/status', protect, admin, async (req, res) => {
+// PUT /api/applications/:id/status (Admin / HR Manager - accept/reject)
+router.put('/:id/status', protect, authorize('superadmin', 'admin', 'hr_manager'), async (req, res) => {
   try {
     const { status, adminNote } = req.body;
     const app = await Application.findByIdAndUpdate(req.params.id, { status, adminNote }, { new: true }).populate('user', 'name');

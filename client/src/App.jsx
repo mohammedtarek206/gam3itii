@@ -16,6 +16,9 @@ import JobApplyPage from './pages/JobApplyPage';
 import ContactPage from './pages/ContactPage';
 import ActivitiesPage from './pages/ActivitiesPage';
 import ProjectsPage from './pages/ProjectsPage';
+import NewsPage from './pages/NewsPage';
+import NewsDetailPage from './pages/NewsDetailPage';
+import VolunteerPage from './pages/VolunteerPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
@@ -53,15 +56,21 @@ export default function App() {
         {/* Public routes with layout */}
         <Route path="/" element={<Layout><HomePage /></Layout>} />
         <Route path="/projects" element={<Layout><ProjectsPage /></Layout>} />
+        <Route path="/news" element={<Layout><NewsPage /></Layout>} />
+        <Route path="/news/:id" element={<Layout><NewsDetailPage /></Layout>} />
+        <Route path="/volunteer" element={<Layout><VolunteerPage /></Layout>} />
         <Route path="/cases" element={<Navigate to="/" replace />} />
         <Route path="/cases/:id" element={<Navigate to="/" replace />} />
         <Route path="/campaigns" element={<Navigate to="/" replace />} />
+        <Route path="/careers" element={<Layout><JobsPage /></Layout>} />
+        <Route path="/careers/:id" element={<Layout><JobDetailPage /></Layout>} />
         <Route path="/jobs" element={<Layout><JobsPage /></Layout>} />
         <Route path="/jobs/:id" element={<Layout><JobDetailPage /></Layout>} />
         <Route path="/contact" element={<Layout><ContactPage /></Layout>} />
         <Route path="/activities" element={<Layout><ActivitiesPage /></Layout>} />
 
-        {/* Job apply - requires auth */}
+        {/* Careers apply - requires auth */}
+        <Route path="/careers/:id/apply" element={<Layout><ProtectedRoute><JobApplyPage /></ProtectedRoute></Layout>} />
         <Route path="/jobs/:id/apply" element={<Layout><ProtectedRoute><JobApplyPage /></ProtectedRoute></Layout>} />
 
         {/* Auth pages - no footer/layout */}

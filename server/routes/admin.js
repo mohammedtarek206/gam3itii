@@ -8,12 +8,13 @@ const Job = require('../models/Job');
 const Application = require('../models/Application');
 const Project = require('../models/Project');
 const VolunteerApplication = require('../models/VolunteerApplication');
+const News = require('../models/News');
 const { protect, admin, authorize } = require('../middleware/auth');
 
 // GET /api/admin/stats
-router.get('/stats', protect, admin, async (req, res) => {
+router.get('/stats', protect, authorize('superadmin', 'admin', 'content_manager', 'hr_manager', 'volunteer_manager', 'editor'), async (req, res) => {
   try {
-    const [users, cases, campaigns, donations, jobs, applications, projects, volunteers] = await Promise.all([
+    const [users, cases, campaigns, donations, jobs, applications, projects, volunteers, news] = await Promise.all([
       User.countDocuments({ role: 'user' }),
       Case.countDocuments(),
       Campaign.countDocuments(),
@@ -22,12 +23,14 @@ router.get('/stats', protect, admin, async (req, res) => {
       Application.countDocuments(),
       Project.countDocuments(),
       VolunteerApplication.countDocuments(),
+      News.countDocuments(),
     ]);
     const completedCases = await Case.countDocuments({ status: 'completed' });
     const urgentCases = await Case.countDocuments({ urgent: true });
     const currentProjects = await Project.countDocuments({ type: 'current' });
     const pastProjects = await Project.countDocuments({ type: 'past' });
     const pendingVolunteers = await VolunteerApplication.countDocuments({ status: 'pending' });
+    const publishedNews = await News.countDocuments({ status: 'published', isHidden: { $ne: true } });
 
     res.json({
       success: true,
@@ -46,6 +49,8 @@ router.get('/stats', protect, admin, async (req, res) => {
         pastProjects,
         volunteers,
         pendingVolunteers,
+        news,
+        publishedNews,
       },
     });
   } catch (err) {

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FaMapMarkerAlt, FaBriefcase, FaClock } from 'react-icons/fa';
@@ -11,9 +10,14 @@ const TYPE_LABELS = {
 };
 
 export default function JobCard({ job }) {
-  const { i18n } = useTranslation();
-  const lang = i18n.language;
+  const { t, i18n } = useTranslation();
+  const isEn = i18n.language === 'en';
+  const lang = isEn ? 'en' : 'ar';
   const typeInfo = TYPE_LABELS[job.type] || TYPE_LABELS.fulltime;
+
+  const title = isEn && job.titleEn ? job.titleEn : job.title;
+  const location = isEn && job.locationEn ? job.locationEn : job.location;
+  const description = isEn && job.descriptionEn ? job.descriptionEn : job.description;
 
   return (
     <div className="card job-card">
@@ -24,17 +28,21 @@ export default function JobCard({ job }) {
           </span>
           {job.salary && <span style={{ fontSize: '0.82rem', color: 'var(--primary)', fontWeight: 600 }}>💰 {job.salary}</span>}
         </div>
-        <h3>{job.title}</h3>
+        <h3>{title}</h3>
         <div className="job-meta">
-          <span><FaMapMarkerAlt /> {job.location}</span>
-          {job.deadline && <span><FaClock /> {new Date(job.deadline).toLocaleDateString('ar-EG')}</span>}
-          <span><FaBriefcase /> {job.applicantCount || 0} متقدم</span>
+          <span><FaMapMarkerAlt /> {location}</span>
+          {job.deadline && (
+            <span>
+              <FaClock /> {new Date(job.deadline).toLocaleDateString(isEn ? 'en-US' : 'ar-EG')}
+            </span>
+          )}
+          <span><FaBriefcase /> {job.applicantCount || 0} {t('jobs.applicants')}</span>
         </div>
         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', margin: '0.75rem 0', lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-          {job.description}
+          {description}
         </p>
-        <Link to={`/jobs/${job._id}`} className="btn btn-outline btn-sm" style={{ marginTop: '0.5rem' }}>
-          عرض التفاصيل ←
+        <Link to={`/careers/${job._id}`} className="btn btn-outline btn-sm" style={{ marginTop: '0.5rem' }}>
+          {t('jobs.details')} {isEn ? '→' : '←'}
         </Link>
       </div>
     </div>
